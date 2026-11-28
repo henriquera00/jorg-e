@@ -1,99 +1,251 @@
-# JORG-E: Robô Conversacional e Interativo
+# JORG-E: robô de mesa com avatar expressivo e comandos de voz
 
-![Status](https://img.shields.io/badge/Status-Em_Desenvolvimento-orange)
-![Arduino](https://img.shields.io/badge/Arduino-ESP32-blue)
-![Processing](https://img.shields.io/badge/Processing-Java-purple)
+![Status](https://img.shields.io/badge/Status-Em_Desenvolvimento-orange) 
+![Arduino](https://img.shields.io/badge/Arduino-ESP32-blue) 
+![Processing](https://img.shields.io/badge/Processing-Java-purple) 
 ![IA](https://img.shields.io/badge/IA-Whisper-green)
 
-O JORG-E é um robô de mesa interativo com um avatar expressivo em uma tela OLED. Ele une o poder de um microcontrolador (ESP32) a uma interface desktop (Processing) equipada com Inteligência Artificial local para reconhecimento de voz em português.
+O **JORG-E** é um robô de mesa com um rosto animado em um display OLED. Ele é controlado por uma interface em **Processing** que entende comandos falados em português (reconhecimento de voz **local**, com Whisper), responde por voz e se comunica por **serial** com uma placa **ESP32**. A placa controla o display, um LED e sensores (acelerômetro e toque).
 
-O projeto foi desenhado com uma estética retrô minimalista e responde a comandos de voz, além de reagir fisicamente a estímulos do ambiente, como toques e movimentos bruscos.
+## Sumário
 
-## Funcionalidades Principais
+- [Funcionalidades](#funcionalidades)
+- [Estrutura do repositório](#estrutura-do-repositório)
+- [Hardware](#hardware)
+- [Protocolo serial: comando, ação e resposta](#protocolo-serial-comando-ação-e-resposta)
+- [Comandos de voz](#comandos-de-voz)
+- [Reações aos sensores](#reações-aos-sensores)
+- [Como executar](#como-executar)
+- [Como usar a interface](#como-usar-a-interface)
+- [Estados da interface](#estados-da-interface)
+- [Tratamento de erros](#tratamento-de-erros)
+- [Solução de problemas](#solução-de-problemas)
+- [Status do projeto](#status-do-projeto)
+- [Tecnologias e referências](#tecnologias-e-referências)
+- [Uso de ferramentas de IA](#uso-de-ferramentas-de-ia)
+- [Licença](#licença)
 
-*   **Reconhecimento de Voz Local (Offline):** Utiliza o modelo Whisper (IA da OpenAI) rodando localmente via Java/Processing, garantindo privacidade e funcionamento sem internet.
-*   **Avatar OLED Animado:** O rosto do robô pisca e move os olhos aleatoriamente. Ele expressa emoções como Feliz, Triste, Raiva e Amor (Olhos de Coração).
-*   **Reações Físicas (Sensores):**
-    *   Fica com Raiva: Se for sacudido bruscamente (detectado pelo acelerômetro).
-    *   Fica Triste: Se for virado de cabeça para baixo.
-    *   Fica Apaixonado: Ao receber um toque (detectado pelo sensor touch externo).
-*   **Feedback Sonoro:** Emite um "bip" sonoro no PC ao reconhecer um comando de voz válido.
-*   **Interface Desktop:** Interface retrô colorida (Creme e Laranja) com botões de controle, texto para comandos manuais e seleção de microfone.
-*   **Conectividade Dupla:** Comunicação via Serial (USB) para o PC e via Bluetooth para controle remoto pelo celular.
+## Funcionalidades
 
-## Tecnologias e Bibliotecas Utilizadas
+- **Reconhecimento de voz offline em português** com Whisper (modelo `small` quantizado), sem depender de internet.
+- **Resposta por voz** com o `espeak-ng` (voz `pt-br`). Se ele não estiver disponível, a interface toca um bip.
+- **Rosto animado no OLED**: olhos ovais que se movem, piscadas aleatórias e quatro expressões: feliz, raiva, triste e amor (olhos de coração).
+- **Controle de componentes** por voz ou por botões: LED e expressões do display.
+- **Sensores**: o acelerômetro detecta sacudidas e inclinação, e o sensor de toque detecta carinho. A placa reage sozinha a esses estímulos.
+- **Interface retrô laranja** com modo de teste (sem serial), seleção de porta, silenciar/ativar microfone e troca de microfone.
+- **Tratamento de erros** em voz, áudio e serial (veja [a seção correspondente](#tratamento-de-erros)).
 
-### Hardware (ESP32)
-*   **Linguagem:** C++ (Arduino IDE)
-*   **Display:** Adafruit SSD1306 & Adafruit GFX (OLED 128x64 I2C)
-*   **Sensor de Movimento:** Adafruit ADXL345 (Acelerômetro I2C)
-*   **Sensor de Toque:** Módulo Touch TTP223 (Digital)
-*   **Comunicação:** Serial e BluetoothSerial
+## Estrutura do repositório
 
-### Software (Interface e IA)
-*   **Linguagem:** Java (Processing 4)
-*   **IA de Voz:** [Whisper-JNI](https://github.com/GiviMAD/whisper-jni) (Modelo `ggml-small-q5_1` em português)
-*   **Comunicação:** processing.serial
+```
+jorg-e/
+├── firmware/
+│   └── jorg_e_esp32/
+│       └── jorg_e_esp32.ino        # firmware da ESP32 (C++ / Arduino IDE)
+├── processing/
+│   └── jorge_interface/
+│       ├── jorge_interface.pde     # interface (Processing 4, Java)
+│       ├── code/                   # bibliotecas Java (whisper-jni)
+│       └── data/                   # modelo Whisper (não versionado, veja o LEIA-ME.txt)
+├── LICENSE
+└── README.md
+```
 
-## Componentes de Hardware
+## Hardware
 
-Para replicar este projeto, você vai precisar de:
-*   1x Placa ESP32 DevKit V1
-*   1x Display OLED 0.96" (SSD1306 I2C)
-*   1x Acelerômetro ADXL345 (I2C)
-*   1x Módulo Sensor de Toque (TTP223)
-*   1x LED (Qualquer cor) + Resistor (220Ω a 330Ω)
-*   Fios Jumper e Protoboard
+### Componentes
 
-### Esquema de Ligação
+- 1x ESP32 DevKit V1
+- 1x display OLED 0,96" SSD1306 128x64 (I2C)
+- 1x acelerômetro ADXL345 (I2C)
+- 1x módulo sensor de toque TTP223
+- 1x LED + resistor de 220 Ω a 330 Ω
+- Protoboard e jumpers
 
-| Componente | Pino do Componente | Pino da ESP32 |
-| :--- | :--- | :--- |
-| **OLED & ADXL345** | SDA | GPIO 21 |
+### Esquema de ligação
+
+| Componente | Pino do componente | Pino da ESP32 |
+| --- | --- | --- |
+| **OLED e ADXL345** (barramento I2C compartilhado) | SDA | GPIO 21 |
 | | SCL | GPIO 22 |
-| | VCC | 3.3V |
+| | VCC | 3,3 V |
 | | GND | GND |
-| **ADXL345 (Extra)** | CS | 3.3V *(Obrigatório para modo I2C)* |
-| | SDO | GND |
-| **LED** | Anodo (+) | GPIO 5 |
-| | Catodo (-) | GND (via resistor) |
-| **Sensor Touch** | VCC | 3.3V |
+| **ADXL345** (extra) | CS | 3,3 V (necessário para o modo I2C) |
+| | SDO | GND (endereço 0x53) |
+| **LED** | Anodo (+) | GPIO 5 (via resistor) |
+| | Catodo (−) | GND |
+| **Sensor de toque** | VCC | 3,3 V |
 | | GND | GND |
-| | I/O (SIG) | GPIO 4 |
+| | SIG (I/O) | GPIO 4 |
 
-## Como Executar o Projeto
+O OLED usa o endereço I2C `0x3C`.
 
-### 1. Gravando a ESP32 (Firmware)
-1. Abra o arquivo `.ino` na Arduino IDE.
-2. Instale as bibliotecas: `Adafruit SSD1306`, `Adafruit GFX Library`, `Adafruit ADXL345`, `Adafruit Unified Sensor`.
-3. Selecione a placa "DOIT ESP32 DEVKIT V1" e a porta correta.
-4. Faça o upload do código.
+<!-- Adicione aqui o diagrama do circuito (Fritzing ou draw.io) e uma foto da montagem, por exemplo:
+![Diagrama do circuito](docs/diagrama-circuito.png)
+-->
 
-### 2. Executando a Interface (Processing)
+## Protocolo serial: comando, ação e resposta
+
+Comunicação serial USB a **9600 baud**. Cada comando enviado pelo PC é **um caractere**. A placa responde com uma linha de texto terminada em `\n`.
+
+| Comando | Ação na placa | Resposta da placa |
+| --- | --- | --- |
+| `R` | Expressão de **raiva** por 3 s (olhos com pálpebras inclinadas, boca reta, tremor) | `OK: Expressao Raiva` |
+| `T` | Expressão **triste** por 3 s | `OK: Expressao Triste` |
+| `F` | Expressão **feliz** (padrão) | `OK: Expressao Feliz` |
+| `A` | Expressão de **amor** (olhos de coração) por 3 s | `OK: Expressao Amor` |
+| `L` | **Liga** o LED | `LED_LIGADO` |
+| `D` | **Desliga** o LED | `LED_DESLIGADO` |
+| `\n` ou `\r` | Ignorado | (nenhuma) |
+| qualquer outro | **Comando inválido**: o LED pisca 3 vezes e depois volta ao estado anterior | `ERRO: Comando desconhecido (x)` |
+
+Depois de 3 s, qualquer expressão volta sozinha para a feliz.
+
+**Mensagens espontâneas da placa:**
+
+| Mensagem | Quando |
+| --- | --- |
+| `Sistema Iniciado. Aguardando comandos...` | Ao ligar |
+| `EVENTO:SACUDIDO` | Acelerômetro detectou sacudida |
+| `EVENTO_CABECA_BAIXO` | Placa virada de cabeça para baixo |
+| `EVENTO:CARINHO` | Sensor de toque acionado |
+| `Falha no OLED` / `Falha no ADXL345.` | Display ou acelerômetro não encontrado na inicialização |
+
+Dá para testar o protocolo sem o Processing: abra o **Monitor Serial** da Arduino IDE (9600 baud) e digite `R`, `T`, `F`, `A`, `L`, `D` ou qualquer outro caractere para ver o tratamento de erro.
+
+## Comandos de voz
+
+O interpretador normaliza o texto (minúsculas, sem acentos) e procura palavras-chave.
+
+| Ação | Exemplos de fala | Comando enviado | Resposta falada |
+| --- | --- | --- | --- |
+| Ligar o LED | "acender o led", "ligar a luz", "ligar" | `L` | "LED ligado" |
+| Desligar o LED | "apagar o led", "desligar a luz", "desligar" | `D` | "LED desligado" |
+| Expressão de raiva | "ficar com raiva", "ficar bravo" | `R` | "Fiquei com raiva" |
+| Expressão triste | "ficar triste" | `T` | "Fiquei triste" |
+| Expressão feliz | "ficar feliz", "ficar alegre" | `F` | "Fiquei feliz" |
+| Frase desconhecida | qualquer outra | nenhum | "Não entendi. Pode repetir?" |
+
+A expressão de amor é acionada pelo sensor de toque (veja abaixo).
+
+## Reações aos sensores
+
+A placa reage sozinha, sem depender do PC:
+
+| Estímulo | Sensor | Reação |
+| --- | --- | --- |
+| Sacudir o robô (aceleração total maior que 16 m/s²) | ADXL345 | Expressão de **raiva** |
+| Virar de cabeça para baixo (eixo Z menor que −7,5 m/s²) | ADXL345 | Expressão **triste** |
+| Tocar no sensor (carinho) | TTP223 | Olhos de **coração** enquanto estiver tocando, mais 0,5 s |
+
+Os limiares foram ajustados empiricamente e dependem de como o acelerômetro está fixado.
+
+## Como executar
+
+### 1. Firmware (ESP32)
+
+1. Instale a **Arduino IDE** e o pacote de placas **ESP32** (testado com o pacote 3.3.12).
+2. No Gerenciador de Bibliotecas, instale: `Adafruit SSD1306`, `Adafruit GFX Library`, `Adafruit ADXL345` e `Adafruit Unified Sensor`.
+3. Abra `firmware/jorg_e_esp32/jorg_e_esp32.ino`.
+4. Selecione a placa **DOIT ESP32 DEVKIT V1** e a porta correta.
+5. Faça o upload. O display mostra "JORG-E" e, em seguida, o rosto.
+
+> Durante a inicialização, não encoste no sensor de toque: o firmware calibra o estado de repouso nesse momento.
+
+### 2. Interface (Processing 4)
+
 1. Instale o [Processing 4](https://processing.org/).
-2. Na pasta do sketch, crie uma pasta chamada `data` e coloque o modelo da IA: `ggml-small-q5_1.bin`.
-3. Crie uma pasta chamada `code` e coloque a biblioteca Java: `whisper-jni.jar`.
-4. Abra o arquivo `.pde` no Processing e clique em Run.
-5. Conecte a ESP32 via USB e clique em CONECTAR ESP na interface.
+2. Na pasta do sketch, crie a pasta `code/` e coloque nela o `whisper-jni-1.7.1.jar`.
+3. Crie a pasta `data/` e coloque nela o modelo `ggml-small-q5_1.bin`, baixado de
+   <https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin>
+   (o arquivo tem esse nome exato e não é versionado por ser grande).
+4. Instale o `espeak-ng` para a resposta por voz:
+   - Arch / CachyOS: `sudo pacman -S espeak-ng`
+   - Debian / Ubuntu: `sudo apt install espeak-ng`
+5. **Linux:** dê permissão de acesso à porta serial e reinicie a sessão:
+   - Arch / CachyOS: `sudo usermod -aG uucp $USER`
+   - Debian / Ubuntu: `sudo usermod -aG dialout $USER`
+6. Abra `jorge_interface.pde` no Processing e clique em **Run**.
 
-## Comandos de Voz e Interações
+## Como usar a interface
 
-| Ação / Emoção | Como Acionar |
-| :--- | :--- |
-| **Ligar LED** | Falar: "Ligar led", "Acender luz", "Ligar a lâmpada" |
-| **Desligar LED** | Falar: "Desligar led", "Apagar luz", "Apagar a lâmpada" |
-| **Expressão Feliz** | Falar: "Ficar feliz", "Sorrir", "Ficar alegre" |
-| **Expressão Triste** | Falar: "Ficar triste" |
-| **Expressão Raiva** | Falar: "Ficar bravo", "Ficar com raiva" |
-| **Olhos de Coração** | Tocar no sensor de toque físico |
+1. Aguarde a mensagem **"Aguardando instruções"**. No início aparece "Carregando IA de voz...", que leva alguns segundos.
+2. A interface abre em **modo de teste**: o reconhecimento de voz funciona, mas nada é enviado à serial e o LED é simulado na tela.
+3. Para conectar a placa, clique em **Escolher porta / modo** e selecione a porta da ESP32. Feche antes o Monitor Serial da Arduino IDE, porque só um programa usa a porta por vez. Para voltar ao modo de teste, escolha "Modo de teste (sem serial)".
+4. Clique no **ícone do microfone** no painel, fale o comando e clique de novo para terminar. A gravação também para sozinha depois de 10 s.
+5. **Silenciar/Ativar microfone** bloqueia a captura de voz. **Trocar microfone** alterna entre os dispositivos de áudio disponíveis.
+6. Os botões **Acender LED** e **Apagar LED** enviam o comando sem passar pela voz.
+7. A tela mostra o estado atual, a transcrição ("Ouvi"), o comando interpretado e, no modo serial, a última resposta da placa. O LED da tela só acende quando a placa confirma.
 
-## Contexto Acadêmico
+## Estados da interface
 
-Este projeto foi desenvolvido como parte dos requisitos da disciplina de Programação de Computadores. O objetivo foi integrar hardware e software, aplicando conceitos de:
-*   Internet das Coisas (IoT) e Sistemas Embarcados.
-*   Processamento de Linguagem Natural (PLN) e IA local.
-*   Design de Interfaces (UI/UX).
-*   Desenvolvimento Orientado a Objetos.
+| Estado | Significado | Indicação visual |
+| --- | --- | --- |
+| Espera | Aguardando instruções | Relógio |
+| Ouvindo | Gravando a fala | Anel pulsante; microfone marcado como "Gravando" |
+| Processando | Whisper transcrevendo | Relógio com arco girando |
+| Falando | Respondendo por voz | Alto-falante com ondas animadas |
+| Comando reconhecido | Comando válido executado | Marca de verificação |
+| Não reconhecido / erro | Frase desconhecida ou falha | X |
+| Microfone silenciado | Captura bloqueada | Ícone riscado e texto "Mudo" |
 
----
-Desenvolvido por Henrique R. A.
+## Tratamento de erros
+
+| Situação | Comportamento |
+| --- | --- |
+| Silêncio na gravação | "Silêncio detectado": o Whisper nem é chamado |
+| Fala curta demais | "Áudio muito curto" |
+| Nada transcrito | "Nada foi ouvido" |
+| Frase sem comando válido | "Instrução não reconhecida" e resposta falada |
+| Modelo Whisper ausente ou falha ao carregar | Mensagem explicando o que fazer |
+| Microfone ausente ou falha de áudio | "Microfone não encontrado" / "Falha no áudio" |
+| Falha ao abrir ou escrever na porta serial | "Falha ao enviar à placa", com instrução para conferir o cabo |
+| Comando inválido na placa | `ERRO: Comando desconhecido (x)` e o LED pisca 3 vezes |
+| `espeak-ng` indisponível | A resposta por voz é substituída por um bip |
+
+## Solução de problemas
+
+- **Só toca um bip, sem voz:** o `espeak-ng` não foi encontrado. Teste no terminal com `espeak-ng -v pt-br "teste"`. Se o Processing estiver instalado como Flatpak, ele fica isolado do sistema e não enxerga o comando instalado.
+- **"Não foi possível abrir a porta":** feche o Monitor Serial da Arduino IDE e confira a permissão do grupo (`uucp` ou `dialout`).
+- **"Modelo de voz não encontrado":** confira se `ggml-small-q5_1.bin` está na pasta `data/` do sketch.
+- **O reconhecimento erra muito:** fale perto do microfone, use **Trocar microfone** para escolher outro dispositivo e reduza o ruído ambiente.
+- **A placa reinicia ao conectar:** é normal na ESP32, porque abrir a porta serial reinicia a placa. Espere o rosto aparecer antes de falar.
+
+## Status do projeto
+
+- [x] Firmware com LED, display OLED, acelerômetro e sensor de toque
+- [x] Protocolo serial com resposta e tratamento de comando inválido
+- [x] Reconhecimento de voz em português (offline) e interpretação de comandos
+- [x] Resposta por voz
+- [x] Interface com modo de teste, seleção de porta, mudo e troca de microfone
+- [ ] Avatar do robô desenhado em Processing com os estados animados
+- [ ] Entrada/sensor analógico (ex.: LDR ou potenciômetro) com comando de voz de leitura
+- [ ] Timeout de resposta e tratamento de desconexão da placa
+- [ ] Registro de testes de reconhecimento (10 tentativas) e roteiro de testes
+
+## Tecnologias e referências
+
+**Firmware**
+- [Arduino IDE](https://www.arduino.cc/en/software) e pacote ESP32 da Espressif
+- [Adafruit SSD1306](https://github.com/adafruit/Adafruit_SSD1306) e [Adafruit GFX](https://github.com/adafruit/Adafruit-GFX-Library): controle do display OLED
+- [Adafruit ADXL345](https://github.com/adafruit/Adafruit_ADXL345) e [Adafruit Unified Sensor](https://github.com/adafruit/Adafruit_Sensor): acelerômetro
+
+**Interface**
+- [Processing 4](https://processing.org/) (Java), com a biblioteca `processing.serial` e `javax.sound.sampled` para captura de áudio
+- [Whisper](https://github.com/openai/whisper) (OpenAI): modelo de reconhecimento de fala
+- [whisper.cpp](https://github.com/ggerganov/whisper.cpp) (Georgi Gerganov): implementação em C/C++ e modelo `ggml-small-q5_1` ([Hugging Face](https://huggingface.co/ggerganov/whisper.cpp))
+- [whisper-jni](https://github.com/GiviMAD/whisper-jni) (GiviMAD): ponte entre o whisper.cpp e o Java
+- [espeak-ng](https://github.com/espeak-ng/espeak-ng): síntese de voz
+
+## Uso de ferramentas de IA
+
+Conforme permitido no enunciado da disciplina, declaro o uso das seguintes ferramentas de IA no desenvolvimento:
+
+- **Claude (Anthropic)** e **DeepSeek**, como assistentes de programação, auxiliando em: animação e desenho do rosto no OLED (olhos ovais, boca, expressões e piscadas); integração dos comandos seriais; revisão e correção da interface em Processing (estados, mudo, seleção de porta, detecção de silêncio, resposta por voz).
+- **Whisper (OpenAI)** é usado como componente do sistema (reconhecimento de fala executado localmente), não como ferramenta de desenvolvimento.
+
+O sistema foi montado e testado no hardware pelo autor, que é responsável por todo o conteúdo entregue.
+
+## Licença
+
+Distribuído sob a licença **GPL-3.0**. Veja o arquivo [LICENSE](LICENSE).
