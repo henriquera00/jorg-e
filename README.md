@@ -239,9 +239,7 @@ Os limiares foram ajustados empiricamente e dependem de como o acelerômetro est
 
 ## Uso de ferramentas de IA
 
-Conforme permitido no enunciado da disciplina, declaro o uso das seguintes ferramentas de IA no desenvolvimento:
-
-- **Claude (Anthropic)** e **DeepSeek**, como assistentes de programação, auxiliando em: animação e desenho do rosto no OLED (olhos ovais, boca, expressões e piscadas); integração dos comandos seriais; revisão e correção da interface em Processing (estados, mudo, seleção de porta, detecção de silêncio, resposta por voz).
+- **Claude (Anthropic)** e **DeepSeek**, como assistentes de programação, auxiliando em: integração dos comandos seriais; revisão e correção da interface em Processing (estados, mudo, seleção de porta, detecção de silêncio, resposta por voz).
 - **Whisper (OpenAI)** é usado como componente do sistema (reconhecimento de fala executado localmente), não como ferramenta de desenvolvimento.
 
 O sistema foi montado e testado no hardware pelo autor, que é responsável por todo o conteúdo entregue.
