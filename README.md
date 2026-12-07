@@ -237,7 +237,7 @@ Os limiares foram ajustados empiricamente e dependem de como o acelerômetro est
 - [x] Reconhecimento de voz em português (offline) e interpretação de comandos
 - [x] Resposta por voz
 - [x] Interface com modo de teste, seleção de porta, mudo e troca de microfone
-- [ ] Avatar do robô desenhado em Processing com os estados animados
+- [x] Avatar do robô desenhado em Processing com os estados animados (Ainda não testado, por isso não colocado em produção)
 - [ ] Entrada/sensor analógico (ex.: LDR ou potenciômetro) com comando de voz de leitura
 - [ ] Timeout de resposta e tratamento de desconexão da placa
 - [ ] Registro de testes de reconhecimento (10 tentativas) e roteiro de testes
