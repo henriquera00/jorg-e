@@ -10,6 +10,7 @@ O **JORG-E** é um robô de mesa com um rosto animado em um display OLED. Ele é
 ## Sumário
 
 - [Funcionalidades](#funcionalidades)
+- [Demonstração](#demonstração)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Hardware](#hardware)
 - [Protocolo serial: comando, ação e resposta](#protocolo-serial-comando-ação-e-resposta)
@@ -34,6 +35,28 @@ O **JORG-E** é um robô de mesa com um rosto animado em um display OLED. Ele é
 - **Sensores**: o acelerômetro detecta sacudidas e inclinação, e o sensor de toque detecta carinho. A placa reage sozinha a esses estímulos.
 - **Interface retrô laranja** com modo de teste (sem serial), seleção de porta, silenciar/ativar microfone e troca de microfone.
 - **Tratamento de erros** em voz, áudio e serial (veja [a seção correspondente](#tratamento-de-erros)).
+
+## Demonstração
+
+### Rosto do JORG-E no display OLED
+
+| Abertura | Feliz | Raiva |
+| :---: | :---: | :---: |
+| <img src="docs/imagens/abertura-jorg-e.jpg" width="240"> | <img src="docs/imagens/expressao-feliz.jpg" width="240"> | <img src="docs/imagens/expressao-raiva.jpg" width="240"> |
+
+| Triste | Amor (ao tocar no sensor) |
+| :---: | :---: |
+| <img src="docs/imagens/expressao-triste.jpg" width="240"> | <img src="docs/imagens/expressao-amor.jpg" width="240"> |
+
+### Montagem
+
+![Montagem completa do JORG-E](docs/imagens/montagem-geral.jpg)
+
+![Detalhe da montagem](docs/imagens/montagem-detalhe.jpg)
+
+### Interface em Processing
+
+![Interface em Processing](docs/imagens/interface-processing.png)
 
 ## Estrutura do repositório
 
@@ -79,10 +102,6 @@ jorg-e/
 | | SIG (I/O) | GPIO 4 |
 
 O OLED usa o endereço I2C `0x3C`.
-
-<!-- Adicione aqui o diagrama do circuito (Fritzing ou draw.io) e uma foto da montagem, por exemplo:
-![Diagrama do circuito](docs/diagrama-circuito.png)
--->
 
 ## Protocolo serial: comando, ação e resposta
 
@@ -226,11 +245,13 @@ Os limiares foram ajustados empiricamente e dependem de como o acelerômetro est
 ## Tecnologias e referências
 
 **Firmware**
+
 - [Arduino IDE](https://www.arduino.cc/en/software) e pacote ESP32 da Espressif
 - [Adafruit SSD1306](https://github.com/adafruit/Adafruit_SSD1306) e [Adafruit GFX](https://github.com/adafruit/Adafruit-GFX-Library): controle do display OLED
 - [Adafruit ADXL345](https://github.com/adafruit/Adafruit_ADXL345) e [Adafruit Unified Sensor](https://github.com/adafruit/Adafruit_Sensor): acelerômetro
 
 **Interface**
+
 - [Processing 4](https://processing.org/) (Java), com a biblioteca `processing.serial` e `javax.sound.sampled` para captura de áudio
 - [Whisper](https://github.com/openai/whisper) (OpenAI): modelo de reconhecimento de fala
 - [whisper.cpp](https://github.com/ggerganov/whisper.cpp) (Georgi Gerganov): implementação em C/C++ e modelo `ggml-small-q5_1` ([Hugging Face](https://huggingface.co/ggerganov/whisper.cpp))
